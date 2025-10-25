@@ -1,0 +1,39 @@
+[project]
+name = "kronosviz"
+version = "0.1.0"
+description = "KronosViz - Interactive financial data visualization tool"
+requires-python = ">=3.9"
+dependencies = [
+    "torch>=2.0.0",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "matplotlib>=3.7.0",
+    "einops==0.8.1",
+    "huggingface_hub==0.33.1",
+    "safetensors==0.6.2",
+    "tqdm==4.67.1",
+    "jupyter>=1.0.0",
+    "ipykernel>=6.0.0",
+    # Chart generation
+    "plotly>=5.0.0",
+    "kaleido>=0.2.1",
+    # Web UI
+    "gradio>=4.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "jupyter>=1.0.0",
+    "ipykernel>=6.0.0",
+]
+
+# Kronos model dependency from local path
+[[project.dependency-groups.kronos]]
+kronos = { path = "../Kronos", develop = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

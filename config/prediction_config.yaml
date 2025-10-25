@@ -1,0 +1,31 @@
+# Kronos Prediction Configuration
+
+# Model Configuration
+model:
+  name: "NeoQuasar/Kronos-mini"
+  tokenizer: "NeoQuasar/Kronos-Tokenizer-base"
+  max_context: 512
+  device: "auto"  # auto, cuda, mps, cpu
+
+# Data Configuration
+data:
+  input_file: "data/btc.csv"  # Relative to project root
+  timestamp_column: "timestamp"
+  price_columns: ["open", "high", "low", "close"]
+  volume_column: "volume"
+
+# Prediction Configuration
+prediction:
+  lookback_steps: 400
+  prediction_steps: 120
+  temperature: 1.0
+  top_p: 0.9
+  sample_count: 1
+
+# Output Configuration
+output:
+  directory: "outputs"  # Relative to project root
+  save_combined_data: true
+  generate_plots: true
+  plot_format: "png"
+  plot_dpi: 300
