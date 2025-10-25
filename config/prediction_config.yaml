@@ -2,7 +2,7 @@
 
 # Model Configuration
 model:
-  name: "NeoQuasar/Kronos-mini"
+  name: "NeoQuasar/Kronos-base"
   tokenizer: "NeoQuasar/Kronos-Tokenizer-base"
   max_context: 512
   device: "auto"  # auto, cuda, mps, cpu
@@ -26,6 +26,6 @@ prediction:
 output:
   directory: "outputs"  # Relative to project root
   save_combined_data: true
-  generate_plots: true
+  generate_plots: false  # Set to false to skip chart generation in prediction pipeline
   plot_format: "png"
   plot_dpi: 300

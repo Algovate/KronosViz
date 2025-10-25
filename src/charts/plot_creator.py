@@ -21,6 +21,8 @@ class PlotCreator:
         if not self.has_predictions:
             return self.create_historical_price_chart()
 
+        timestamps = self.df['timestamp'].values
+
         fig = make_subplots(
             rows=2, cols=1,
             subplot_titles=('Price Comparison (Open/Close)', 'Volume Comparison'),
@@ -28,10 +30,9 @@ class PlotCreator:
             row_heights=[0.7, 0.3]
         )
 
-        # Add actual price lines
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['close'],
                 mode='lines',
                 name='Actual Close',
@@ -42,7 +43,7 @@ class PlotCreator:
 
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['open'],
                 mode='lines',
                 name='Actual Open',
@@ -51,11 +52,10 @@ class PlotCreator:
             row=1, col=1
         )
 
-        # Add predicted price lines
         if 'predicted_close' in self.df.columns:
             fig.add_trace(
                 go.Scatter(
-                    x=self.df['timestamp'],
+                    x=timestamps,
                     y=self.df['predicted_close'],
                     mode='lines',
                     name='Predicted Close',
@@ -67,7 +67,7 @@ class PlotCreator:
         if 'predicted_open' in self.df.columns:
             fig.add_trace(
                 go.Scatter(
-                    x=self.df['timestamp'],
+                    x=timestamps,
                     y=self.df['predicted_open'],
                     mode='lines',
                     name='Predicted Open',
@@ -76,10 +76,9 @@ class PlotCreator:
                 row=1, col=1
             )
 
-        # Add volume comparison
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['volume'],
                 mode='lines',
                 name='Actual Volume',
@@ -91,7 +90,7 @@ class PlotCreator:
         if 'predicted_volume' in self.df.columns:
             fig.add_trace(
                 go.Scatter(
-                    x=self.df['timestamp'],
+                    x=timestamps,
                     y=self.df['predicted_volume'],
                     mode='lines',
                     name='Predicted Volume',
@@ -103,8 +102,11 @@ class PlotCreator:
         fig.update_layout(
             title='Kronos Price Prediction vs Actual',
             height=800,
+            width=None,
             showlegend=True,
-            hovermode='x unified'
+            hovermode='x unified',
+            margin=dict(l=50, r=50, t=80, b=50),
+            autosize=True
         )
 
         fig.update_xaxes(title_text="Time", row=2, col=1)
@@ -115,6 +117,8 @@ class PlotCreator:
 
     def create_historical_price_chart(self) -> go.Figure:
         """Create historical price chart when no predictions are available"""
+        timestamps = self.df['timestamp'].values
+        
         fig = make_subplots(
             rows=2, cols=1,
             subplot_titles=('Price History', 'Volume History'),
@@ -122,10 +126,9 @@ class PlotCreator:
             row_heights=[0.7, 0.3]
         )
 
-        # Add OHLC data
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['close'],
                 mode='lines',
                 name='Close Price',
@@ -136,7 +139,7 @@ class PlotCreator:
 
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['open'],
                 mode='lines',
                 name='Open Price',
@@ -147,7 +150,7 @@ class PlotCreator:
 
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['high'],
                 mode='lines',
                 name='High Price',
@@ -158,7 +161,7 @@ class PlotCreator:
 
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['low'],
                 mode='lines',
                 name='Low Price',
@@ -167,10 +170,9 @@ class PlotCreator:
             row=1, col=1
         )
 
-        # Add volume
         fig.add_trace(
             go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['volume'],
                 mode='lines',
                 name='Volume',
@@ -182,8 +184,11 @@ class PlotCreator:
         fig.update_layout(
             title='Kronos Historical Price Data',
             height=800,
+            width=None,
             showlegend=True,
-            hovermode='x unified'
+            hovermode='x unified',
+            margin=dict(l=50, r=50, t=80, b=50),
+            autosize=True
         )
 
         fig.update_xaxes(title_text="Time", row=2, col=1)
@@ -194,11 +199,12 @@ class PlotCreator:
 
     def create_candlestick_chart(self) -> go.Figure:
         """Create candlestick chart for OHLC data"""
+        timestamps = self.df['timestamp'].values
+        
         fig = go.Figure()
 
-        # Create candlestick chart
         fig.add_trace(go.Candlestick(
-            x=self.df['timestamp'],
+            x=timestamps,
             open=self.df['open'],
             high=self.df['high'],
             low=self.df['low'],
@@ -206,10 +212,9 @@ class PlotCreator:
             name="Price"
         ))
 
-        # Add predicted values if available
         if self.has_predictions and 'predicted_close' in self.df.columns:
             fig.add_trace(go.Scatter(
-                x=self.df['timestamp'],
+                x=timestamps,
                 y=self.df['predicted_close'],
                 mode='lines',
                 name='Predicted Close',
@@ -220,7 +225,21 @@ class PlotCreator:
             title='Kronos OHLC Candlestick Chart',
             yaxis_title='Price',
             xaxis_title='Time',
-            height=600
+            height=600,
+            width=None,
+            margin=dict(l=50, r=50, t=80, b=50),
+            autosize=True,
+            xaxis=dict(
+                rangeslider=dict(visible=False),
+                showgrid=True,
+                gridwidth=1,
+                gridcolor='lightgray'
+            ),
+            yaxis=dict(
+                showgrid=True,
+                gridwidth=1,
+                gridcolor='lightgray'
+            )
         )
 
         return fig
@@ -263,7 +282,10 @@ class PlotCreator:
             title='Prediction Accuracy (MAPE %)',
             xaxis_title='Price Type',
             yaxis_title='Mean Absolute Percentage Error (%)',
-            height=400
+            height=400,
+            width=None,
+            margin=dict(l=50, r=50, t=80, b=50),
+            autosize=True
         )
 
         return fig
@@ -322,7 +344,10 @@ class PlotCreator:
         fig.update_layout(
             title='Actual vs Predicted Values Scatter Plot',
             height=600,
-            showlegend=True
+            width=None,
+            showlegend=True,
+            margin=dict(l=50, r=50, t=80, b=50),
+            autosize=True
         )
 
         return fig

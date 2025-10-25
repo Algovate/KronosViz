@@ -1,20 +1,57 @@
-from model import Kronos, KronosTokenizer, KronosPredictor
+import sys
+from pathlib import Path
+
+kronos_path = Path(__file__).parent.parent.parent / "Kronos"
+if kronos_path.exists():
+    sys.path.insert(0, str(kronos_path))
+    print(f"📁 添加 Kronos 路径: {kronos_path}")
+else:
+    print(f"❌ 未找到 Kronos 目录: {kronos_path}")
+    exit(1)
+
+try:
+    from model import Kronos, KronosTokenizer, KronosPredictor
+    print("✅ Kronos 模型导入成功")
+except ImportError as e:
+    print(f"❌ 无法导入 Kronos 模型: {e}")
+    print("请确保 ../Kronos 目录存在且包含模型代码")
+    exit(1)
 import torch
 import time
 import datetime
 import os
-# matplotlib imports removed - no chart generation needed
+import yaml
 
 print("🚀 Starting Kronos prediction pipeline...")
 print("=" * 50)
 
-# Auto-detect the best available device
+print("📋 Loading configuration...")
+config_path = "config/prediction_config.yaml"
+with open(config_path, 'r', encoding='utf-8') as f:
+    config = yaml.safe_load(f)
+
+model_config = config['model']
+data_config = config['data']
+prediction_config = config['prediction']
+output_config = config['output']
+
+model_name = model_config['name'].split('/')[-1]
+crypto_name = data_config['input_file'].split('/')[-1].split('.')[0]
+lookback_steps = prediction_config['lookback_steps']
+prediction_steps = prediction_config['prediction_steps']
+
+print(f"   📊 Model: {model_name}")
+print(f"   💰 Crypto: {crypto_name}")
+print(f"   🔍 Lookback: {lookback_steps} steps")
+print(f"   🔮 Prediction: {prediction_steps} steps")
+print()
+
 print("🔍 Detecting available compute device...")
 if torch.cuda.is_available():
     device = "cuda:0"
     print("   ✅ CUDA GPU detected and will be used")
 elif torch.backends.mps.is_available():
-    device = "mps"  # Apple Silicon Mac with Metal Performance Shaders
+    device = "mps"
     print("   ✅ Apple MPS (Metal Performance Shaders) detected and will be used")
 else:
     device = "cpu"
@@ -67,7 +104,7 @@ def get_huggingface_cache_size(hf_model_name):
         return None, 0
 
 print("   🔧 Loading tokenizer...")
-tokenizer_name = "NeoQuasar/Kronos-Tokenizer-base"
+tokenizer_name = model_config['tokenizer']
 tokenizer = KronosTokenizer.from_pretrained(tokenizer_name)
 
 # Get tokenizer cache size
@@ -82,7 +119,7 @@ if tokenizer_size:
 print(f"   ✅ Tokenizer loaded successfully [{tokenizer_name}]{size_info}")
 
 print("   🧠 Loading Kronos model...")
-model_name = "NeoQuasar/Kronos-mini"
+model_name = model_config['name']
 model = Kronos.from_pretrained(model_name)
 
 # Get model cache size
@@ -102,7 +139,7 @@ print()
 
 # Initialize the predictor
 print("⚙️  Initializing predictor...")
-predictor = KronosPredictor(model, tokenizer, device=device, max_context=512)
+predictor = KronosPredictor(model, tokenizer, device=device, max_context=model_config['max_context'])
 print("   ✅ Predictor initialized and models moved to device")
 print()
 
@@ -112,7 +149,7 @@ import pandas as pd
 # Load your data
 print("📊 Loading and preparing data...")
 print("   📁 Reading CSV file...")
-df = pd.read_csv("data/btc.csv")  # From project root
+df = pd.read_csv(data_config['input_file'])  # From config
 print(f"   ✅ Loaded {len(df)} rows of historical data")
 
 print("   📅 Converting timestamps...")
@@ -138,8 +175,8 @@ print(f"   📊 Historical data range: {historical_start} → {historical_end}")
 print(f"   ⏳ Total historical duration: {historical_duration.days} days, {historical_duration.seconds // 3600} hours ({historical_steps} steps)")
 
 # Define context window and prediction length
-lookback = 400
-pred_len = 120
+lookback = prediction_config['lookback_steps']
+pred_len = prediction_config['prediction_steps']
 print(f"   📋 Configuration: {lookback} lookback steps → {pred_len} prediction steps")
 
 # Prepare inputs for the predictor
@@ -176,9 +213,9 @@ pred_df = predictor.predict(
     x_timestamp=x_timestamp,
     y_timestamp=y_timestamp,
     pred_len=pred_len,
-    T=1.0,          # Temperature for sampling
-    top_p=0.9,      # Nucleus sampling probability
-    sample_count=1  # Number of forecast paths to generate and average
+    T=prediction_config['temperature'],          # Temperature for sampling
+    top_p=prediction_config['top_p'],      # Nucleus sampling probability
+    sample_count=prediction_config['sample_count']  # Number of forecast paths to generate and average
 )
 
 pred_time = time.time() - start_pred_time
@@ -202,7 +239,7 @@ print()
 
 # 6. Prepare Output Directory
 # Create output directory if it doesn't exist
-output_dir = "outputs"
+output_dir = output_config['directory']
 if not os.path.exists(output_dir):
     os.makedirs(output_dir)
     print(f"   📁 Created output directory: {output_dir}")
@@ -289,8 +326,10 @@ except (ValueError, KeyError, TypeError) as e:
 # Sort by timestamp to ensure proper time alignment
 full_dataset = full_dataset.sort_values('timestamp').reset_index(drop=True)
 
-# Generate filename for combined data
-data_filename = f"kronos_combined_data_{timestamp}.csv"
+# Generate filename for combined data with model and configuration info
+# Clean model name for filename (remove special characters)
+clean_model_name = model_name.replace("/", "-").replace("_", "-")
+data_filename = f"{clean_model_name}_{crypto_name}_lb{lookback_steps}_pred{prediction_steps}_{timestamp}.csv"
 data_path = os.path.join(output_dir, data_filename)
 
 # Save to CSV
@@ -339,3 +378,10 @@ if len(prediction_data) > 0:
     print(f"      RMSE (Root Mean Square Error): {rmse:.4f}")
 else:
     print("   ⚠️  No prediction data available for metrics calculation")
+
+print("\n🎉 Prediction pipeline completed successfully!")
+print("=" * 50)
+print("💡 提示：如需生成图表，请使用以下命令：")
+print(f"   uv run python src/chart_generator.py {data_path}")
+print("   或使用 Web UI：")
+print("   uv run python web-ui.py")

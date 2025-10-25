@@ -28,8 +28,10 @@ dev = [
 ]
 
 # Kronos model dependency from local path
-[[project.dependency-groups.kronos]]
-kronos = { path = "../Kronos", develop = true }
+[dependency-groups]
+kronos = [
+    { path = "../Kronos", develop = "true" }
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src"]
