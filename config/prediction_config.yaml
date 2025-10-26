@@ -20,7 +20,7 @@ prediction:
   prediction_steps: 120
   temperature: 1.0
   top_p: 0.9
-  sample_count: 1
+  sample_count: 30
 
 # Output Configuration
 output:
